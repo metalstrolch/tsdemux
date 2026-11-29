@@ -13,7 +13,7 @@
 uint16_t print_pids[PRINT_PIDS_LEN];
 
 // demux callback (see tsd_set_event_callback for details).
-void event_cb(TSDemuxContext *ctx, uint16_t pid, TSDEventId event_id, void *data);
+void event_cb(TSDemuxContext *ctx, uint16_t pid, TSDEventId event_id, void *data, void *event_cb_context);
 // prints information about a PAT.
 void print_pat(TSDemuxContext *ctx, void *data);
 // prints information about a PMT.
@@ -51,7 +51,7 @@ int main(int argc, char **charv) {
     // add a callback.
     // the callback is used to determine which PIDs contain the data we want
     // to demux. We also receive PES data for any PIDs that we register later on.
-    tsd_set_event_callback(&ctx, event_cb);
+    tsd_set_event_callback(&ctx, event_cb, NULL);
 
     // create a buffer on the stack which we'll use to read the file data into.
     // we'll set the buffer size to exactly 10 TS packets but it could be any
@@ -96,7 +96,7 @@ int main(int argc, char **charv) {
     return 0;
 }
 
-void event_cb(TSDemuxContext *ctx, uint16_t pid, TSDEventId event_id, void *data)
+void event_cb(TSDemuxContext *ctx, uint16_t pid, TSDEventId event_id, void *data, void *event_cb_context)
 {
     if(event_id == TSD_EVENT_PAT) {
         print_pat(ctx, data);

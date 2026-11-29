@@ -106,7 +106,8 @@ typedef void (*tsd_free) (void *mem);
 typedef void (*tsd_on_event) (TSDemuxContext *ctx,
                               uint16_t pid,
                               TSDEventId id,
-                              void *data);
+                              void *data,
+			      void *event_cb_context);
 
 /**
  * Return codes.
@@ -686,6 +687,11 @@ typedef struct TSDemuxContext {
     tsd_on_event event_cb;
 
     /**
+     * Context to pass to callback
+     */
+    void * event_cb_context;
+
+    /**
      * PAT Data.
      */
     struct {
@@ -1014,7 +1020,7 @@ TSDCode tsd_context_destroy(TSDemuxContext *ctx);
  *                 NULL to remove the current callback.
  * @return Returns TSD_OK on success.
  */
-TSDCode tsd_set_event_callback(TSDemuxContext *ctx, tsd_on_event callback);
+TSDCode tsd_set_event_callback(TSDemuxContext *ctx, tsd_on_event callback, void *event_cb_context);
 
 /**
  * Demux a Transport Stream.

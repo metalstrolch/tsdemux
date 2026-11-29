@@ -84,6 +84,7 @@ TSDCode tsd_context_init(TSDemuxContext *ctx)
 
     // initialize the user defined event callback
     ctx->event_cb = (tsd_on_event) NULL;
+    ctx->event_cb_context = NULL;
 
     return TSD_OK;
 }
@@ -121,11 +122,12 @@ TSDCode tsd_context_destroy(TSDemuxContext *ctx)
     return TSD_OK;
 }
 
-TSDCode tsd_set_event_callback(TSDemuxContext *ctx, tsd_on_event callback)
+TSDCode tsd_set_event_callback(TSDemuxContext *ctx, tsd_on_event callback, void *event_cb_context)
 {
     if(ctx == NULL)     return TSD_INVALID_CONTEXT;
     // Note that we allow the callback to be NULL
     ctx->event_cb = callback;
+    ctx->event_cb_context = event_cb_context;
     return TSD_OK;
 }
 
@@ -1222,7 +1224,7 @@ TSDCode demux_pat(TSDemuxContext *ctx, TSDPacket *hdr)
         ctx->pat.valid = 1;
         // call the user callback
         if(ctx->event_cb) {
-            ctx->event_cb(ctx, hdr->pid, TSD_EVENT_PAT, (void*)pat);
+            ctx->event_cb(ctx, hdr->pid, TSD_EVENT_PAT, (void*)pat, ctx->event_cb_context);
         }
     } else {
         // we're not sure what went wrong... something royal
@@ -1258,7 +1260,7 @@ TSDCode demux_pmt(TSDemuxContext *ctx, TSDPacket *hdr, size_t pmt_idx)
 
     if(TSD_OK == res) {
         if(ctx->event_cb) {
-            ctx->event_cb(ctx, hdr->pid, TSD_EVENT_PMT, (void*)&pmt);
+            ctx->event_cb(ctx, hdr->pid, TSD_EVENT_PMT, (void*)&pmt, ctx->event_cb_context);
         }
         // cleanup
         destroy_pmt_data(ctx, &pmt);
@@ -1304,7 +1306,7 @@ TSDCode demux_descriptors(TSDemuxContext *ctx, TSDPacket *hdr)
                 event = TSD_EVENT_TSDT;
                 break;
             }
-            ctx->event_cb(ctx, hdr->pid, event, (void*)&descriptorData);
+            ctx->event_cb(ctx, hdr->pid, event, (void*)&descriptorData, ctx->event_cb_context);
         }
     }
 
@@ -1331,7 +1333,7 @@ TSDCode demux_pes_flush(TSDemuxContext *ctx, int reg_idx)
         } else {
             // call the user callback with the data.
             uint16_t pid = ctx->registered_pids[reg_idx].pid;
-            ctx->event_cb(ctx, pid, TSD_EVENT_PES, (void *)&pes);
+            ctx->event_cb(ctx, pid, TSD_EVENT_PES, (void *)&pes, ctx->event_cb_context);
         }
         // clear the DataContext.
         tsd_data_context_reset(ctx, dataCtx);
@@ -1363,7 +1365,7 @@ TSDCode demux_pes(TSDemuxContext *ctx, TSDPacket *hdr, int reg_idx)
             initial_parse_res = tsd_parse_pes(ctx, dataCtx->buffer, data_len, &pes);
             if(initial_parse_res == TSD_OK) {
                 // call the user callback with the data.
-                ctx->event_cb(ctx, hdr->pid, TSD_EVENT_PES, (void *)&pes);
+                ctx->event_cb(ctx, hdr->pid, TSD_EVENT_PES, (void *)&pes, ctx->event_cb_context);
             } else {
                 initial_parse_res = TSD_PARSE_ERROR;
             }
@@ -1396,7 +1398,7 @@ TSDCode demux_pes(TSDemuxContext *ctx, TSDPacket *hdr, int reg_idx)
                 return TSD_PARSE_ERROR;
             } else {
                 // call the user callback with the data.
-                ctx->event_cb(ctx, hdr->pid, TSD_EVENT_PES, (void *)&pes);
+                ctx->event_cb(ctx, hdr->pid, TSD_EVENT_PES, (void *)&pes, ctx->event_cb_context);
             }
             tsd_data_context_reset(ctx, dataCtx);
         }
@@ -1424,7 +1426,8 @@ TSDCode demux_adaptation_field_prv_data(TSDemuxContext *ctx, TSDPacket *hdr, int
     ctx->event_cb(ctx,
                   hdr->pid,
                   TSD_EVENT_ADAP_FIELD_PRV_DATA,
-                  &hdr->adaptation_field);
+                  &hdr->adaptation_field,
+		  ctx->event_cb_context);
 
     return TSD_OK;
 }
